@@ -16,6 +16,9 @@ jobs:
         with:
           path: light-hub
 
+      - name: Install 32-bit build support (for native_sim)
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -29,4 +32,4 @@ jobs:
 
       - name: Run Twister tests
         working-directory: light-hub
-        run: west twister -T tests -p qemu_riscv32 -v --inline-logs
+        run: west twister -T tests -p qemu_riscv32 -p native_sim -v --inline-logs

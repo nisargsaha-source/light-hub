@@ -1,65 +1,100 @@
 #define DT_DRV_COMPAT lighthub_pca9685_led
+
+#include <errno.h>
+#include <zephyr/kernel.h>
 #include <zephyr/device.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/logging/log.h>
 #include "pca9685_led.h"
-#include <zephyr/kernel.h>
-#define PCA9685_REG_MODE1   0x00
-#define PCA9685_MODE1_AI    0x20   /* auto-increment on, sleep off */
 
 LOG_MODULE_REGISTER(pca9685_led, LOG_LEVEL_INF);
 
+/* Registers and bits, from the PCA9685 datasheet */
+#define PCA9685_REG_MODE1       0x00
+#define PCA9685_MODE1_AI        0x20   /* auto-increment on, sleep off */
+#define PCA9685_REG_LED0_ON_L   0x06   /* output 0's first register */
+#define PCA9685_REGS_PER_CH     4      /* ON_L, ON_H, OFF_L, OFF_H */
+#define PCA9685_CH_PER_BULB     3      /* R, G, B */
+#define PCA9685_BYTES_PER_BULB  (PCA9685_REGS_PER_CH * PCA9685_CH_PER_BULB)   /* 12 */
+#define PCA9685_FULL_BIT        0x10   /* bit 4 of ON_H / OFF_H: fully on / fully off */
+#define PCA9685_PWM_MAX         4095   /* 12-bit counter maximum */
 
-struct pca9685_config{
+struct pca9685_config {
     struct i2c_dt_spec i2c;
 };
 
-static int pca9685_init(const struct device *dev){
+static int pca9685_init(const struct device *dev)
+{
     const struct pca9685_config *cfg = dev->config;
-    //is bus ready
-    if(!i2c_is_ready_dt(&cfg->i2c)){
+
+    if (!i2c_is_ready_dt(&cfg->i2c)) {
         LOG_ERR("I2C bus not ready");
         return -ENODEV;
-        
     }
+
     int ret = i2c_reg_write_byte_dt(&cfg->i2c, PCA9685_REG_MODE1, PCA9685_MODE1_AI);
-    if(ret){
-    LOG_ERR("MODE 1 WRITE FAILED, RETURNED NON 0 VALUE %d", ret);
-    return ret;
+    if (ret) {
+        LOG_ERR("MODE1 write failed: %d", ret);
+        return ret;
     }
-    k_busy_wait(500); //chip takes 500 microsec to start. Use k_busy_wait
-                    // here because init functions run during boot, before normal thread scheduling, where sleeping isn’t appropriate.
+
+    k_busy_wait(500);   /* oscillator needs up to 500 us after waking */
     LOG_INF("PCA9685 at 0x%02x ready", cfg->i2c.addr);
     return 0;
 }
 
+/* Turn a 0-255 brightness into one output's 4 registers:
+ * out[0] = ON_L, out[1] = ON_H, out[2] = OFF_L, out[3] = OFF_H.
+ * Every pulse starts at count 0 (ON = 0), so OFF alone sets the brightness. */
+static void encode_channel(uint8_t value, uint8_t out[4])
+{
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
 
-/*I2C_DT_SPEC_INST_GET(inst) reads the bus and address from devicetree node number inst
- (the one found through your DT_DRV_COMPAT). For your overlay, that’s bus i2c0, address 0x40. 
- This is the line you tried to write earlier, and this is where it lives.
- DEVICE_DT_INST_DEFINE(...) creates the device itself. Arguments in order:
+    if (value == 0) {
+        out[3] = PCA9685_FULL_BIT;               /* fully off */
+    } else if (value == 255) {
+        out[1] = PCA9685_FULL_BIT;               /* fully on */
+    } else {
+        /* scale 1..254 onto the 12-bit counter; uint32_t since 254*4095 > 65535 */
+        uint32_t pwm = (uint32_t)value * PCA9685_PWM_MAX / 255;
 
-Argument	Your value	        Meaning
-inst	    inst	            Which devicetree node
-init_fn	   pca9685_init	        Your init function
-pm	       NULL	                Power management (not used)
-data	   NULL	                Runtime state struct (not needed yet)
-config	   &pca9685_cfg_##inst	The config struct just above
-level	   POST_KERNEL	         Initialize after the kernel is running
-prio	    90	                 Run after the I2C controller (which initializes earlier)
-api      	NULL	             Function table 
+        out[2] = pwm & 0xFF;                     /* OFF_L: low 8 bits */
+        out[3] = (pwm >> 8) & 0x0F;              /* OFF_H: high 4 bits */
+    }
+}
 
-DT_INST_FOREACH_STATUS_OKAY(PCA9685_DEFINE) is what actually uses the template.
- It looks for every devicetree node with your compatible and status = "okay" (nodes are okay by default), 
- and expands PCA9685_DEFINE(0), PCA9685_DEFINE(1), and so on, one per node. With your overlay, there’s one 
- node, so you get exactly one config and one device.*/
-/*#define PCA9685(inst)                                                                                 \
-    static const struct pca9685_config pca9685_cf_##inst = {                                          \
-        .i2c = I2C_DT_SPEC_INST_GET(inst),                                                            \
-    };                                                                                                \
-    DEVICE_DT_INST_DEFINE(inst, pca9685_init, NULL, NULL,                                             \
-        &pca9685_cfg_##inst, POST_KERNEL,90,NULL);  
-DT_INST_FOREACH_STATUS_OKAY(PCA_9685_DEFINE)*/
+int pca9685_set_rgb(const struct device *dev, uint8_t bulb,
+                    uint8_t r, uint8_t g, uint8_t b)
+{
+    const struct pca9685_config *cfg = dev->config;
+    uint8_t buf[PCA9685_BYTES_PER_BULB];
+
+    if (bulb >= PCA9685_BULBS_PER_CHIP) {
+        return -EINVAL;
+    }
+
+    /* Bulb uses 3 outputs in a row: R, G, B, 4 registers each */
+    encode_channel(r, &buf[0]);
+    encode_channel(g, &buf[4]);
+    encode_channel(b, &buf[8]);
+
+    /* First register of this bulb's red output */
+    uint8_t start = PCA9685_REG_LED0_ON_L + bulb * PCA9685_BYTES_PER_BULB;
+
+    /* One transaction: auto-increment fills all 12 registers, so the
+     * color changes at once instead of channel by channel */
+    int ret = i2c_burst_write_dt(&cfg->i2c, start, buf, sizeof(buf));
+    if (ret) {
+        LOG_ERR("Bulb %u write failed: %d", bulb, ret);
+        return ret;
+    }
+
+    LOG_DBG("Bulb %u -> R=%u G=%u B=%u", bulb, r, g, b);
+    return 0;
+}
 
 static const struct pca9685_config pca9685_cfg_0 = {
     .i2c = I2C_DT_SPEC_INST_GET(0),
