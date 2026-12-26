@@ -1,0 +1,12 @@
+# Light hub application options
+
+config LIGHT_HUB_PCA9685
+	bool "PCA9685 bulb driver"
+	default y
+	depends on DT_HAS_LIGHTHUB_PCA9685_LED_ENABLED
+	select I2C
+	help
+	  Build the PCA9685 bulb driver. Turns on automatically whenever
+	  the devicetree contains a lighthub,pca9685-led node.
+
+source "Kconfig.zephyr"

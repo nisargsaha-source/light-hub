@@ -5,7 +5,7 @@
     };
 
     home_leds2: led-controller@41 {
-        compatible = "lighthub, pca9685-led";
+        compatible = "lighthub,pca9685-led";
         reg = <0x41>;
-    }
+    };
 };

@@ -18,4 +18,9 @@ target_sources(app PRIVATE
     src/packet.c
     src/uart_link.c
     src/protocol.c
+    src/bulb_map.c
 )
+
+# Driver is only built when the devicetree has PCA9685 chips
+target_sources_ifdef(CONFIG_LIGHT_HUB_PCA9685 app PRIVATE src/drivers/pca9685_led.c)
+target_include_directories(app PRIVATE src/drivers)

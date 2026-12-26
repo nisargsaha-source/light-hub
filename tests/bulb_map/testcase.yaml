@@ -1,0 +1,6 @@
+tests:
+  light_hub.bulb_map:
+    platform_allow: qemu_riscv32
+    integration_platforms:
+      - qemu_riscv32
+    tags: bulb_map

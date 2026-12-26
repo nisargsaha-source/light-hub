@@ -79,4 +79,5 @@ static const struct i2c_emul_api pca9685_emul_api = {
                         &pca9685_emul_data_##inst, NULL,                \
                         &pca9685_emul_api, NULL);
 
-DT_INST_FOREACH_STATUS_OKAY(PCA9685_EMUL_DEFINE)
+DT_INST_FOREACH_STATUS_OKAY(PCA9685_EMUL_DEFINE) 
+//It means: "for every enabled devicetree node with my compatible, paste PCA9685_EMUL_DEFINE(n), with n set to that node's instance number."
