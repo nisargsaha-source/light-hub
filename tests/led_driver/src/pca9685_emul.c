@@ -72,7 +72,11 @@ static const struct i2c_emul_api pca9685_emul_api = {
     .transfer = pca9685_emul_transfer,
 };
 
-static struct pca9685_emul_data pca9685_emul_data_0;
+/* One emulated chip (with its own 256 registers) per devicetree node */
+#define PCA9685_EMUL_DEFINE(inst)                                       \
+    static struct pca9685_emul_data pca9685_emul_data_##inst;           \
+    EMUL_DT_INST_DEFINE(inst, pca9685_emul_init,                        \
+                        &pca9685_emul_data_##inst, NULL,                \
+                        &pca9685_emul_api, NULL);
 
-EMUL_DT_INST_DEFINE(0, pca9685_emul_init, &pca9685_emul_data_0, NULL,
-                    &pca9685_emul_api, NULL);
+DT_INST_FOREACH_STATUS_OKAY(PCA9685_EMUL_DEFINE)

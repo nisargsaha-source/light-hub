@@ -96,9 +96,12 @@ int pca9685_set_rgb(const struct device *dev, uint8_t bulb,
     return 0;
 }
 
-static const struct pca9685_config pca9685_cfg_0 = {
-    .i2c = I2C_DT_SPEC_INST_GET(0),
-};
+/* One config + one device per devicetree node with our compatible */
+#define PCA9685_DEFINE(inst)                                            \
+    static const struct pca9685_config pca9685_cfg_##inst = {           \
+        .i2c = I2C_DT_SPEC_INST_GET(inst),                              \
+    };                                                                  \
+    DEVICE_DT_INST_DEFINE(inst, pca9685_init, NULL, NULL,               \
+                          &pca9685_cfg_##inst, POST_KERNEL, 90, NULL);
 
-DEVICE_DT_INST_DEFINE(0, pca9685_init, NULL, NULL,
-                      &pca9685_cfg_0, POST_KERNEL, 90, NULL);
+DT_INST_FOREACH_STATUS_OKAY(PCA9685_DEFINE)
