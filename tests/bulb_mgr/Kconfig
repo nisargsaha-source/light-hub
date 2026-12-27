@@ -1,0 +1,4 @@
+# Pull in the project's Kconfig, which defines CONFIG_LIGHT_HUB_PCA9685.
+# rsource = path relative to this file. The project's Kconfig already ends
+# with 'source "Kconfig.zephyr"', so this one line is complete.
+rsource "../../Kconfig"

@@ -1,0 +1,23 @@
+/* Two PCA9685 chips on native_sim's emulated I2C bus */
+&i2c0 {
+    /* Chip at the default address: bulbs 0-4 */
+    home_leds: led-controller@40 {
+        compatible = "lighthub,pca9685-led";
+        reg = <0x40>;
+    };
+
+    /* Second chip (A0 jumper bridged on real hardware): bulbs 5-9 */
+    home_leds2: led-controller@41 {
+        compatible = "lighthub,pca9685-led";
+        reg = <0x41>;
+    };
+};
+
+/* App settings live in the special zephyr,user node, at the root (/).
+ * bulb-chips lists the chips in order, using phandles (&label = reference
+ * to another node). Position in the list = chip index used by bulb_mgr. */
+/ {
+    zephyr,user {
+        bulb-chips = <&home_leds &home_leds2>;
+    };
+};

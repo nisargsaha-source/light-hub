@@ -1,0 +1,7 @@
+tests:
+  light_hub.bulb_mgr:
+    # only native_sim has the emulated I2C bus the overlay uses
+    platform_allow: native_sim
+    integration_platforms:
+      - native_sim
+    tags: integration
