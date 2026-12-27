@@ -16,7 +16,7 @@ int main(void)
         return 0;
     }
 
-    LOG_INF("Ready. Type: <bulb> <r> <g> <b>");
+    LOG_INF("Ready, waiting for packets");
 
     return 0; /* main ends, but the threads keep running */
 }

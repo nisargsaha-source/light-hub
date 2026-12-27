@@ -1,6 +1,8 @@
+#pragma once
+
 #include <stdint.h>
 #include <stddef.h>
-#pragma once
+
 #define PKT_MAGIC        0xAA
 #define PKT_VERSION      0x01
 #define PKT_HEADER_LEN   6

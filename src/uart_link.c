@@ -1,14 +1,9 @@
 #include <errno.h>
-#include <stdbool.h>
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/logging/log.h>
 #include "packet.h"
 #include "protocol.h"
-
-#include "bulb_cmd.h"
-#include "bulb_mgr.h"
-
 #include "uart_link.h"
 
 #define PKT_RX_TIMEOUT_MS 100

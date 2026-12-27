@@ -1,6 +1,8 @@
 #pragma once
-#define BULB_COUNT 8
+
 #include <stdint.h>
+
+#define BULB_COUNT 8
 
 /* One "set this bulb to this colour" request */
 struct bulb_cmd {
