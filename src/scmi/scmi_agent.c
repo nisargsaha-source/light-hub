@@ -60,8 +60,17 @@ int scmi_agent_send(struct scmi_msg *msg){
      * so it can't be mistaken for this one's */
     k_sem_reset(&scmi_completion);
 
-    /* Mark busy. Use barrier, because on a real SoC, everything written above must be visible 
-    to the other processor before it sees busy and the doorbell*/
+    /* Barrier 1: the request written above must be visible to the other
+     * processor before it can see the channel marked busy */
+    barrier_dmem_fence_full();
+
+    /* Mark busy: clear the FREE bit. Until the platform sets it again, the
+     * channel belongs to the platform, and a polling agent keeps waiting. */
+    scmi_shmem.channel_status &= ~SCMI_CHAN_FREE;
+
+    /* Barrier 2: "busy" must be visible before the doorbell rings. Otherwise
+     * the platform could reply and set FREE, and this late busy write could
+     * then land on top of it, leaving the channel stuck busy forever. */
     barrier_dmem_fence_full();
 
     /*ring doorbell then wait*/

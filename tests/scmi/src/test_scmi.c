@@ -138,9 +138,13 @@ static int fake_calls;
 static uint8_t fake_last_domain;
 static bool fake_last_on;
 static int fake_return;
+static uint32_t fake_chan_status;   /* channel_status seen DURING a request */
 
 int led_power_hw_set(uint8_t domain, bool on)
 {
+    /* This runs on the platform thread, in the middle of handling a
+     * request: the moment the channel must still read "busy" */
+    fake_chan_status = scmi_shmem.channel_status;
     fake_calls++;
     fake_last_domain = domain;
     fake_last_on = on;
@@ -432,4 +436,19 @@ ZTEST(scmi_power, test_discover_then_control_every_domain)
 
     /* One past the reported count really doesn't exist */
     zassert_equal(power_set(0, count, SCMI_POWER_STATE_OFF), SCMI_NOT_FOUND, "extra domain");
+}
+
+/* ---- Channel ownership ---- */
+
+/* While the platform handles a request, the channel must read BUSY (the
+ * agent cleared FREE before ringing). A polling agent relies on this: if
+ * FREE were still set, it would stop waiting and read its own request back
+ * as the "reply". After the reply, FREE is set again. */
+ZTEST(scmi_power, test_channel_busy_during_request)
+{
+    zassert_equal(power_set(0, CHIP0, SCMI_POWER_STATE_OFF), SCMI_SUCCESS, "set off");
+    zassert_equal(fake_calls, 1, "hardware not called");
+    zassert_false(fake_chan_status & SCMI_CHAN_FREE,
+                  "channel looked FREE while the platform was working");
+    zassert_true(scmi_shmem.channel_status & SCMI_CHAN_FREE, "channel left busy");
 }
