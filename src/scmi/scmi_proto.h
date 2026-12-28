@@ -8,8 +8,11 @@
 
 /*Message 0 of every protocol*/
 #define SCMI_MSG_PROTOCOL_VERSION 0x00
+/* Message 1 of every protocol: protocol-wide facts (e.g. how many domains) */
+#define SCMI_MSG_PROTOCOL_ATTRIBUTES 0x01
 
 /* Power domain protocol (0x11) messages */
+#define SCMI_MSG_POWER_DOMAIN_ATTRIBUTES  0x03
 #define SCMI_MSG_POWER_STATE_SET  0x04
 #define SCMI_MSG_POWER_STATE_GET  0x05
 
@@ -17,8 +20,16 @@
 #define SCMI_POWER_STATE_ON   0x00000000
 #define SCMI_POWER_STATE_OFF  0x40000000
 
-/* Power domains on this platform */
-#define SCMI_POWER_DOMAIN_LEDS  0
+/* POWER_DOMAIN_ATTRIBUTES result: attributes word, then a fixed-size name */
+#define SCMI_POWER_ATTR_SYNC      (1U << 29)  /* synchronous POWER_STATE_SET works */
+#define SCMI_POWER_ATTR_ASYNC     (1U << 30)  /* asynchronous POWER_STATE_SET works */
+#define SCMI_POWER_ATTR_NOTIFY    (1U << 31)  /* state-change notifications exist */
+#define SCMI_POWER_NAME_LEN       16          /* NUL-terminated ASCII, zero-padded */
+
+/* Power domains on this platform: one per PCA9685 chip, numbered in
+ * bulb-chips order (count: LED_POWER_DOMAINS in led_power_hw.h) */
+#define SCMI_POWER_DOMAIN_CHIP0  0   /* bulbs 0-4 */
+#define SCMI_POWER_DOMAIN_CHIP1  1   /* bulbs 5-9 */
 
 /*Status codes: the first 32-bit word of every reply*/
 #define SCMI_SUCCESS 0

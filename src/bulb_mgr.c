@@ -150,20 +150,18 @@ static void check_chips(void)
     }
 }
 
-/* Platform-only hook: sleep or wake every chip in the bulb-chips list.
- * Tries all chips even if one fails, and reports the first error. */
-int led_power_hw_set(bool on)
+/* One power domain per chip: if the devicetree list and LED_POWER_DOMAINS
+ * disagree, SCMI would offer domains that don't exist (or hide real ones). */
+BUILD_ASSERT(ARRAY_SIZE(chips) == LED_POWER_DOMAINS,
+             "bulb-chips length must equal LED_POWER_DOMAINS in led_power_hw.h");
+
+/* Platform-only hook: sleep or wake one chip. Domain N = chips[N]. */
+int led_power_hw_set(uint8_t domain, bool on)
 {
-    int first_err = 0;
-
-    for (size_t i = 0; i < ARRAY_SIZE(chips); i++) {
-        int ret = pca9685_set_power(chips[i], on);
-
-        if (ret != 0 && first_err == 0) {
-            first_err = ret;
-        }
+    if (domain >= ARRAY_SIZE(chips)) {
+        return -EINVAL;
     }
-    return first_err;
+    return pca9685_set_power(chips[domain], on);
 }
 
 #else  /* No chips on this board (qemu_riscv32): logging only */
@@ -179,9 +177,13 @@ static void check_chips(void)
     LOG_INF("No bulb chips on this board: logging only");
 }
 
-int led_power_hw_set(bool on)
+int led_power_hw_set(uint8_t domain, bool on)
 {
-    LOG_INF("LED power %s (no chips on this board)", on ? "on" : "off");
+    if (domain >= LED_POWER_DOMAINS) {
+        return -EINVAL;
+    }
+    LOG_INF("LED power domain %u %s (no chips on this board)",
+            domain, on ? "on" : "off");
     return 0;
 }
 
