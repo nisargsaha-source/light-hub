@@ -15,6 +15,7 @@
 #include "bulb_cmd.h"
 #include "bulb_mgr.h"
 #include "bulb_map.h"
+#include "led_power_hw.h"
 
 LOG_MODULE_REGISTER(bulb_mgr, LOG_LEVEL_INF);
 
@@ -149,6 +150,22 @@ static void check_chips(void)
     }
 }
 
+/* Platform-only hook: sleep or wake every chip in the bulb-chips list.
+ * Tries all chips even if one fails, and reports the first error. */
+int led_power_hw_set(bool on)
+{
+    int first_err = 0;
+
+    for (size_t i = 0; i < ARRAY_SIZE(chips); i++) {
+        int ret = pca9685_set_power(chips[i], on);
+
+        if (ret != 0 && first_err == 0) {
+            first_err = ret;
+        }
+    }
+    return first_err;
+}
+
 #else  /* No chips on this board (qemu_riscv32): logging only */
 
 static int apply_to_hardware(const struct bulb_cmd *cmd)
@@ -160,6 +177,12 @@ static int apply_to_hardware(const struct bulb_cmd *cmd)
 static void check_chips(void)
 {
     LOG_INF("No bulb chips on this board: logging only");
+}
+
+int led_power_hw_set(bool on)
+{
+    LOG_INF("LED power %s (no chips on this board)", on ? "on" : "off");
+    return 0;
 }
 
 #endif /* CONFIG_LIGHT_HUB_PCA9685 */

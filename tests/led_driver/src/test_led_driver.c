@@ -120,3 +120,16 @@ ZTEST(led_driver, test_chips_independent)
     check_bulb(chip, 0, white);
     check_bulb(chip2, 0, red);
 }
+
+/* Sleep sets the SLEEP bit (keeping auto-increment); waking clears it,
+ * and the emulated chip clears RESTART by itself, back to plain 0x20 */
+ZTEST(led_driver, test_power_off_and_on)
+{
+    zassert_equal(pca9685_set_power(dev, false), 0, "sleep failed");
+    zassert_equal(pca9685_emul_get_reg(chip, 0x00), 0x30,
+                  "asleep: MODE1 = 0x%02x", pca9685_emul_get_reg(chip, 0x00));
+
+    zassert_equal(pca9685_set_power(dev, true), 0, "wake failed");
+    zassert_equal(pca9685_emul_get_reg(chip, 0x00), 0x20,
+                  "awake: MODE1 = 0x%02x", pca9685_emul_get_reg(chip, 0x00));
+}

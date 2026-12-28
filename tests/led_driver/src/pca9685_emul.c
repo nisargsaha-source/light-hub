@@ -41,8 +41,15 @@ static int pca9685_emul_transfer(const struct emul *target, struct i2c_msg *msgs
                 if (!have_ptr) {
                     ptr = msg->buf[i];
                     have_ptr = true;
-                } else {
-                    data->regs[ptr++] = msg->buf[i];   /* auto-increment */
+                }else {
+                    uint8_t reg = ptr++;               /* auto-increment */
+
+                    data->regs[reg] = msg->buf[i];
+
+                    /* Real chip: MODE1's RESTART bit (bit 7) clears itself */
+                    if (reg == 0x00) {
+                        data->regs[0x00] &= ~0x80;
+                    }
                 }
             }
         }

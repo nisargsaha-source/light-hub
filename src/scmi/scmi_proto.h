@@ -9,6 +9,17 @@
 /*Message 0 of every protocol*/
 #define SCMI_MSG_PROTOCOL_VERSION 0x00
 
+/* Power domain protocol (0x11) messages */
+#define SCMI_MSG_POWER_STATE_SET  0x04
+#define SCMI_MSG_POWER_STATE_GET  0x05
+
+/* Power state values (SCMI encoding: bit 30 = "context lost" = off) */
+#define SCMI_POWER_STATE_ON   0x00000000
+#define SCMI_POWER_STATE_OFF  0x40000000
+
+/* Power domains on this platform */
+#define SCMI_POWER_DOMAIN_LEDS  0
+
 /*Status codes: the first 32-bit word of every reply*/
 #define SCMI_SUCCESS 0
 #define SCMI_NOT_SUPPORTED -1
@@ -17,6 +28,8 @@
 #define SCMI_NOT_FOUND -4
 #define SCMI_OUT_OF_RANGE -5
 #define SCMI_BUSY -6
+#define SCMI_GENERIC_ERROR      -8
+#define SCMI_HARDWARE_ERROR     -9
 
 /*32-bit message header:
 bits 7:0 message id

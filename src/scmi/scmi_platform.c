@@ -8,17 +8,19 @@
 #include "scmi_platform.h"
 #include "scmi_proto.h"
 #include "scmi_base.h"
+#include "scmi_power.h"
 
 LOG_MODULE_REGISTER(scmi_platform, LOG_LEVEL_INF);
 
-/* Which handler serves which protocol. Part C adds the power protocol here. */
+/* Which handler serves which protocol. Adding a protocol = adding a row. */
 struct scmi_protocol_entry {
     uint8_t id;
     scmi_handler_t handler; //storing the functions address not calling it
 };
 
 static const struct scmi_protocol_entry protocols[] = {
-    { SCMI_PROTOCOL_BASE, scmi_base_handle },
+    { SCMI_PROTOCOL_BASE,  scmi_base_handle },
+    { SCMI_PROTOCOL_POWER, scmi_power_handle },
 };
 
 static int32_t dispatch(uint32_t hdr, const uint8_t *req, size_t req_len,
