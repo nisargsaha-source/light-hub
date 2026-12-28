@@ -106,6 +106,11 @@ west twister -T tests -p qemu_riscv32 -p native_sim
   which chip drives which bulbs.
 - **Copy small messages, protect shared state.** Queues copy commands; the
   bulb table is guarded by a mutex with short critical sections.
+- **Applications request power; only the platform changes it.** Modeled on
+  Arm SCMI (the RISC-V equivalent is RPMI): `bulb_mgr` is an agent that asks
+  for power changes through shared memory and a doorbell, and a separate
+  platform thread is the only code that switches power. Each PCA9685 is its
+  own power domain and sleeps when all of its bulbs are dark.
 
 ## Debugging notes
 
